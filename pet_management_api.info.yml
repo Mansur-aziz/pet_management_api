@@ -1,0 +1,11 @@
+name: 'Pet Management API'
+type: module
+description: 'Provides a REST API endpoint for managing pet records with CRUD operations.'
+core_version_requirement: ^10 || ^11
+package: 'Custom'
+dependencies:
+  - drupal:rest
+  - drupal:serialization
+  - drupal:hal
+  - drupal:user
+configure: pet_management_api.settings

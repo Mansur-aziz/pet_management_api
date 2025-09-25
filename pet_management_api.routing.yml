@@ -1,0 +1,42 @@
+rest.pet_management.GET:
+  path: '/api/pets/{id}'
+  methods: [GET]
+  requirements:
+    _permission: 'access pet api'
+    id: \d+|[a-zA-Z0-9_-]+
+  options:
+    _auth: ['basic_auth', 'cookie']
+  defaults:
+    _rest_resource_config: pet_management
+
+rest.pet_management.GET.collection:
+  path: '/api/pets'
+  methods: [GET]
+  requirements:
+    _permission: 'access pet api'
+  options:
+    _auth: ['basic_auth', 'cookie']
+  defaults:
+    _rest_resource_config: pet_management
+
+rest.pet_management.POST:
+  path: '/api/pets'
+  methods: [POST]
+  requirements:
+    _permission: 'access pet api'
+    _format: 'json'
+  options:
+    _auth: ['basic_auth', 'cookie']
+  defaults:
+    _rest_resource_config: pet_management
+
+rest.pet_management.DELETE:
+  path: '/api/pets'
+  methods: [DELETE]
+  requirements:
+    _permission: 'access pet api'
+    _format: 'json'
+  options:
+    _auth: ['basic_auth', 'cookie']
+  defaults:
+    _rest_resource_config: pet_management

@@ -1,0 +1,10 @@
+services:
+  pet_management_api.pet_service:
+    class: Drupal\pet_management_api\Plugin\rest\resource\PetManagementResource
+    arguments: ['@current_user', '@entity_type.manager']
+    tags:
+      - { name: rest_resource }
+  
+  logger.channel.pet_management_api:
+    parent: logger.channel_base
+    arguments: ['pet_management_api']

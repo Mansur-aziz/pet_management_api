@@ -1,0 +1,8 @@
+access pet api:
+  title: 'Access Pet Management API'
+  description: 'Allow users to access the Pet Management REST API endpoints.'
+  
+administer pet api:
+  title: 'Administer Pet Management API'
+  description: 'Allow users to administer Pet Management API settings.'
+  restrict access: true

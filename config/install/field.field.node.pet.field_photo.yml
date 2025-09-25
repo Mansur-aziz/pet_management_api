@@ -1,0 +1,19 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_photo
+    - node.type.pet
+id: node.pet.field_photo
+field_name: field_photo
+entity_type: node
+bundle: pet
+label: 'Photo'
+description: 'URL or path to the pet photo.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  text_processing: false
+field_type: string

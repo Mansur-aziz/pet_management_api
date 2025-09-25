@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_pet_age
+    - node.type.pet
+id: node.pet.field_pet_age
+field_name: field_pet_age
+entity_type: node
+bundle: pet
+label: 'Pet Age'
+description: 'The age of the pet in years.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: 0
+  max: null
+  prefix: ''
+  suffix: ' years'
+field_type: integer
