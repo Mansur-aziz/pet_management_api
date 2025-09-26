@@ -27,7 +27,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
  *   label = @Translation("Pet Management"),
  *   uri_paths = {
  *     "canonical" = "/api/pets/{id}",
- *     "create" = "/api/pets"
+ *     "create" = "/api/pets",
+ *     "https://www.drupal.org/link-relations/create" = "/api/pets"
  *   }
  * )
  */

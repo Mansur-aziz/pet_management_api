@@ -39,29 +39,29 @@ drush cr && drush updb
 ### Testing the API
 ```bash
 # Test GET all pets
-curl -X GET "http://your-site.local/api/pets" \
+curl -X GET "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password
+  -u admin:admin
 
 # Test GET specific pet
-curl -X GET "http://your-site.local/api/pets/pet-001" \
+curl -X GET "https://practicespace.ddev.site/api/pets/122" \
   -H "Content-Type: application/json" \
-  -u username:password
+  -u admin:admin
 
 # Test POST (create/update pets) - bulk operation
-curl -X POST "http://your-site.local/api/pets" \
+curl -X POST "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password \
+  -u admin:admin \
   -d '[{"id":"test-001","name":"Test Pet","type":"cat","age":2}]'
 
 # Test DELETE pets
-curl -X DELETE "http://your-site.local/api/pets" \
+curl -X DELETE "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password \
+  -u admin:admin \
   -d '{"ids":["test-001"]}'
 
 # Get API schema
-curl -X GET "http://your-site.local/api/pets/schema"
+curl -X GET "https://practicespace.ddev.site/api/pets/schema"
 ```
 
 ## Architecture

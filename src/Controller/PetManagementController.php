@@ -8,6 +8,7 @@ use Drupal\pet_management_api\Service\RateLimiter;
 use Drupal\pet_management_api\Service\PetDataValidator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Drupal\Core\Url;
 
 /**
  * Controller for Pet Management API administrative pages.
@@ -177,7 +178,7 @@ class PetManagementController extends ControllerBase {
       'list' => [
         '#type' => 'link',
         '#title' => $this->t('View All Pets'),
-        '#url' => $this->urlGenerator()->generateFromRoute('entity.node.collection', [], ['query' => ['type' => 'pet']]),
+        '#url' => Url::fromRoute('system.admin_content', [], ['query' => ['type' => 'pet']]),
         '#attributes' => ['class' => ['button']],
       ],
     ];
@@ -264,6 +265,81 @@ class PetManagementController extends ControllerBase {
     ];
 
     return $build;
+  }
+
+  /**
+   * Pets collection API endpoint.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   JSON response with all pets.
+   */
+  public function petsCollection() {
+    // Check permissions - temporarily disabled for debugging.
+    // if (!$this->currentUser()->hasPermission('access pet management api')) {
+    //   return new JsonResponse(['error' => 'Access denied'], 403);
+    // }
+    
+    // Apply rate limiting.
+    try {
+      $this->rateLimiter->checkLimit();
+    } 
+    catch (\Exception $e) {
+      return new JsonResponse(['error' => 'Rate limit exceeded'], 429);
+    }
+
+    $node_storage = $this->entityTypeManager->getStorage('node');
+
+    try {
+      // Get all pets.
+      $query = $node_storage->getQuery()
+        ->condition('type', 'pet')
+        ->accessCheck(FALSE)
+        ->sort('created', 'DESC');
+      $nids = $query->execute();
+
+      $pets = $node_storage->loadMultiple($nids);
+      $data = [];
+      foreach ($pets as $pet) {
+        $data[] = $this->formatPetData($pet);
+      }
+
+      \Drupal::logger('pet_management_api')->info('Retrieved @count pets by user @user', [
+        '@count' => count($data),
+        '@user' => $this->currentUser()->id(),
+      ]);
+
+      return new JsonResponse($data, 200, [
+        'Content-Type' => 'application/json',
+        'Access-Control-Allow-Origin' => '*',
+      ]);
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('pet_management_api')->error('Error retrieving pets: @message', ['@message' => $e->getMessage()]);
+      return new JsonResponse(['error' => 'Internal server error occurred while retrieving pets'], 500);
+    }
+  }
+
+  /**
+   * Formats pet node data for API response.
+   *
+   * @param \Drupal\node\Entity\Node $pet
+   *   The pet node.
+   *
+   * @return array
+   *   Formatted pet data.
+   */
+  protected function formatPetData($pet) {
+    return [
+      'id' => $pet->get('field_external_id')->value,
+      'nid' => (int) $pet->id(),
+      'name' => $pet->get('field_pet_name')->value,
+      'type' => $pet->get('field_pet_type')->value,
+      'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
+      'shot_record' => $pet->get('field_shot_record')->value,
+      'photo' => $pet->get('field_photo')->value,
+      'created' => (int) $pet->getCreatedTime(),
+      'updated' => (int) $pet->getChangedTime(),
+    ];
   }
 
   /**

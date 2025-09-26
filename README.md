@@ -136,9 +136,9 @@ The API supports two authentication methods:
 
 #### Create/Update Pets
 ```bash
-curl -X POST "https://your-site.com/api/pets" \
+curl -X POST "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password \
+  -u admin:admin \
   -d '[
     {
       "id": "pet-001",
@@ -153,16 +153,16 @@ curl -X POST "https://your-site.com/api/pets" \
 
 #### Get All Pets
 ```bash
-curl -X GET "https://your-site.com/api/pets" \
+curl -X GET "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password
+  -u admin:admin
 ```
 
 #### Delete Pets
 ```bash
-curl -X DELETE "https://your-site.com/api/pets" \
+curl -X DELETE "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
-  -u username:password \
+  -u admin:admin \
   -d '{"ids": ["pet-001", "pet-002"]}'
 ```
 
