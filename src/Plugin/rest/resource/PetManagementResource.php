@@ -163,12 +163,16 @@ class PetManagementResource extends ResourceBase {
         $nids = $query->execute();
 
         $pets = $node_storage->loadMultiple($nids);
-        $data = [];
+        $pets_array = [];
         foreach ($pets as $pet) {
-          $data[] = $this->formatPetData($pet);
+          $pets_array[] = $this->formatPetData($pet);
         }
+        
+        // Wrap in pets array as per requirement
+        $data = ['pets' => $pets_array];
+        
         $this->logger->info('Retrieved @count pets by user @user', [
-          '@count' => count($data),
+          '@count' => count($pets_array),
           '@user' => $this->currentUser->id(),
         ]);
       }
@@ -318,21 +322,21 @@ class PetManagementResource extends ResourceBase {
     // Apply rate limiting.
     $this->rateLimiter->checkLimit();
 
-    if (!is_array($data) || !isset($data['ids'])) {
-      throw new BadRequestHttpException('Request must contain an "ids" array.');
+    if (!is_array($data) || !isset($data['pets'])) {
+      throw new BadRequestHttpException('Request must contain a "pets" array.');
     }
 
-    if (!is_array($data['ids'])) {
-      throw new BadRequestHttpException('The "ids" field must be an array.');
+    if (!is_array($data['pets'])) {
+      throw new BadRequestHttpException('The "pets" field must be an array.');
     }
 
-    if (count($data['ids']) > 1000) {
+    if (count($data['pets']) > 1000) {
       throw new BadRequestHttpException('Maximum 1000 pet IDs allowed per delete request.');
     }
 
     $results = [];
 
-    foreach ($data['ids'] as $external_id) {
+    foreach ($data['pets'] as $external_id) {
       try {
         $pet = $this->findPetByExternalId($external_id);
         
@@ -430,7 +434,7 @@ class PetManagementResource extends ResourceBase {
       'field_pet_name' => $data['name'],
       'field_pet_type' => $data['type'] ?? 'other',
       'field_pet_age' => $data['age'] ?? NULL,
-      'field_shot_record' => $data['shot_record'] ?? '',
+      'field_shot_record' => isset($data['shot_record']) ? json_encode($data['shot_record']) : '',
       'field_photo' => $data['photo'] ?? '',
       'status' => 1,
       'uid' => $this->currentUser->id(),
@@ -459,7 +463,7 @@ class PetManagementResource extends ResourceBase {
       $pet->set('field_pet_age', $data['age']);
     }
     if (isset($data['shot_record'])) {
-      $pet->set('field_shot_record', $data['shot_record']);
+      $pet->set('field_shot_record', json_encode($data['shot_record']));
     }
     if (isset($data['photo'])) {
       $pet->set('field_photo', $data['photo']);
@@ -479,16 +483,17 @@ class PetManagementResource extends ResourceBase {
    *   Formatted pet data.
    */
   protected function formatPetData(Node $pet) {
+    $shot_record_raw = $pet->get('field_shot_record')->value;
+    $shot_record = $shot_record_raw ? json_decode($shot_record_raw, TRUE) : null;
+    
+    // Basic pet data without internal Drupal fields
     return [
       'id' => $pet->get('field_external_id')->value,
-      'nid' => (int) $pet->id(),
       'name' => $pet->get('field_pet_name')->value,
       'type' => $pet->get('field_pet_type')->value,
       'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
-      'shot_record' => $pet->get('field_shot_record')->value,
+      'shot_record' => $shot_record,
       'photo' => $pet->get('field_photo')->value,
-      'created' => (int) $pet->getCreatedTime(),
-      'updated' => (int) $pet->getChangedTime(),
     ];
   }
 

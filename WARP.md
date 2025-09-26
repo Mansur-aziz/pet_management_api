@@ -37,6 +37,8 @@ drush cr && drush updb
 ```
 
 ### Testing the API
+
+#### Using cURL
 ```bash
 # Test GET all pets
 curl -X GET "https://practicespace.ddev.site/api/pets" \
@@ -58,10 +60,53 @@ curl -X POST "https://practicespace.ddev.site/api/pets" \
 curl -X DELETE "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
   -u admin:admin \
-  -d '{"ids":["test-001"]}'
+  -d '{"pets":["test-001"]}'
 
 # Get API schema
 curl -X GET "https://practicespace.ddev.site/api/pets/schema"
+```
+
+#### Using the Test Script
+```bash
+# Configure the script with your site URL and credentials
+vim test_api.sh  # Edit BASE_URL, USERNAME, PASSWORD
+
+# Make the script executable
+chmod +x test_api.sh
+
+# Run all tests
+./test_api.sh
+```
+
+### Running PHPUnit Tests
+```bash
+# Run all tests for the module
+cd /path/to/drupal
+./vendor/bin/phpunit -c web/modules/custom/pet_management_api/phpunit.xml
+
+# Run only unit tests
+./vendor/bin/phpunit -c web/modules/custom/pet_management_api/phpunit.xml --testsuite "Unit Tests"
+
+# Run only functional tests
+./vendor/bin/phpunit -c web/modules/custom/pet_management_api/phpunit.xml --testsuite "Functional Tests"
+
+# Run a specific test file
+./vendor/bin/phpunit -c web/modules/custom/pet_management_api/phpunit.xml web/modules/custom/pet_management_api/tests/src/Unit/PetDataValidatorTest.php
+
+# Generate code coverage report
+./vendor/bin/phpunit -c web/modules/custom/pet_management_api/phpunit.xml --coverage-html web/modules/custom/pet_management_api/tests/coverage/html
+```
+
+### Linting and Code Quality
+```bash
+# Run PHPCS on the module
+./vendor/bin/phpcs --standard=Drupal web/modules/custom/pet_management_api
+
+# Fix automatically fixable coding standard issues
+./vendor/bin/phpcbf --standard=Drupal web/modules/custom/pet_management_api
+
+# Run PHPStan for static analysis
+./vendor/bin/phpstan analyze web/modules/custom/pet_management_api
 ```
 
 ## Architecture
@@ -135,6 +180,7 @@ curl -X GET "https://practicespace.ddev.site/api/pets/schema"
 - `config/install/` - Exportable configuration for content type and fields
 - `css/` - Administrative interface styling
 - `js/` - Administrative interface JavaScript
+- `tests/` - PHPUnit tests
 
 ## Development Notes
 
@@ -145,6 +191,32 @@ curl -X GET "https://practicespace.ddev.site/api/pets/schema"
 4. Update `formatPetData()` method to include new field in API responses
 5. Update `getSchema()` method to include the new field in the schema
 6. Run `drush cr && drush updb` after changes
+7. Write unit tests for the new field validation
+
+### Creating a New Validator
+```php
+// In src/Service/CustomValidator.php
+namespace Drupal\pet_management_api\Service;
+
+class CustomValidator {
+  public function validate($data) {
+    $errors = [];
+    
+    // Implement custom validation logic
+    if (/* condition */) {
+      $errors[] = 'Error message';
+    }
+    
+    return $errors;
+  }
+}
+
+// Register in pet_management_api.services.yml
+services:
+  pet_management_api.custom_validator:
+    class: Drupal\pet_management_api\Service\CustomValidator
+    arguments: ['@logger.channel.pet_management_api']
+```
 
 ### Extending Validation
 The `PetDataValidator` service provides comprehensive validation:
@@ -178,10 +250,47 @@ The resource implements comprehensive error handling:
 - Database exception handling with user-friendly messages
 - Rate limiting with informative headers
 
-### Production Considerations
-- Bulk operations support partial success scenarios
-- Rate limiting prevents API abuse
-- Comprehensive logging for monitoring and debugging
-- Administrative interface for operational oversight
-- Schema endpoint for API documentation and client generation
-- CORS support for cross-origin requests
+### Testing Strategy
+The module includes both unit and functional tests:
+- Unit tests: Target individual services and validation logic
+- Functional tests: Test full HTTP requests and responses
+- Test coverage should be maintained for all new features
+
+### Production Deployment Considerations
+- Create database indexes on frequently queried fields:
+```sql
+CREATE INDEX idx_pet_external_id ON node__field_external_id (field_external_id_value);
+CREATE INDEX idx_pet_type ON node__field_pet_type (field_pet_type_value);
+```
+
+- Configure Redis for rate limiting storage:
+```yaml
+# settings.php
+$settings['redis.connection']['host'] = 'redis';
+$settings['redis.connection']['port'] = 6379;
+$settings['cache']['default'] = 'cache.backend.redis';
+```
+
+- Implement a CDN for caching API responses
+- Set up monitoring for API endpoint performance
+- Configure proper CORS headers for cross-origin requests
+
+### Common Debugging Approaches
+- Enable Drupal's development mode:
+```php
+// settings.local.php
+$config['system.logging']['error_level'] = 'verbose';
+$settings['container_yamls'][] = DRUPAL_ROOT . '/sites/development.services.yml';
+$settings['cache']['bins']['render'] = 'cache.backend.null';
+```
+
+- Check API request logs:
+```bash
+drush watchdog:show --severity=notice --type=pet_management_api
+```
+
+- Test rate limiting functionality:
+```bash
+# Run multiple requests to trigger rate limiting
+for i in {1..15}; do curl -X GET "https://practicespace.ddev.site/api/pets" -u admin:admin; done
+```

@@ -298,13 +298,16 @@ class PetManagementController extends ControllerBase {
       $nids = $query->execute();
 
       $pets = $node_storage->loadMultiple($nids);
-      $data = [];
+      $pets_array = [];
       foreach ($pets as $pet) {
-        $data[] = $this->formatPetData($pet);
+        $pets_array[] = $this->formatPetData($pet);
       }
+      
+      // Wrap in pets array as per requirement
+      $data = ['pets' => $pets_array];
 
       \Drupal::logger('pet_management_api')->info('Retrieved @count pets by user @user', [
-        '@count' => count($data),
+        '@count' => count($pets_array),
         '@user' => $this->currentUser()->id(),
       ]);
 
@@ -329,16 +332,17 @@ class PetManagementController extends ControllerBase {
    *   Formatted pet data.
    */
   protected function formatPetData($pet) {
+    $shot_record_raw = $pet->get('field_shot_record')->value;
+    $shot_record = $shot_record_raw ? json_decode($shot_record_raw, TRUE) : null;
+    
+    // Basic pet data without internal Drupal fields
     return [
       'id' => $pet->get('field_external_id')->value,
-      'nid' => (int) $pet->id(),
       'name' => $pet->get('field_pet_name')->value,
       'type' => $pet->get('field_pet_type')->value,
       'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
-      'shot_record' => $pet->get('field_shot_record')->value,
+      'shot_record' => $shot_record,
       'photo' => $pet->get('field_photo')->value,
-      'created' => (int) $pet->getCreatedTime(),
-      'updated' => (int) $pet->getChangedTime(),
     ];
   }
 

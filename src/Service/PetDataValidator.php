@@ -75,8 +75,13 @@ class PetDataValidator {
     }
 
     if (isset($data['shot_record'])) {
-      if (!is_string($data['shot_record']) || strlen($data['shot_record']) > 2000) {
-        $errors[] = 'Field "shot_record" must be a string with maximum 2000 characters';
+      if (!is_array($data['shot_record'])) {
+        $errors[] = 'Field "shot_record" must be an object containing vaccination records';
+      } else {
+        $shot_record_errors = $this->validateShotRecord($data['shot_record']);
+        if (!empty($shot_record_errors)) {
+          $errors = array_merge($errors, $shot_record_errors);
+        }
       }
     }
 
@@ -132,6 +137,70 @@ class PetDataValidator {
   }
 
   /**
+   * Validates shot record structure.
+   *
+   * @param array $shot_record
+   *   The shot record data to validate.
+   *
+   * @return array
+   *   Array of validation errors.
+   */
+  protected function validateShotRecord(array $shot_record) {
+    $errors = [];
+    
+    foreach ($shot_record as $vaccination_type => $vaccination_data) {
+      if (!is_string($vaccination_type)) {
+        $errors[] = 'Shot record vaccination type must be a string';
+        continue;
+      }
+      
+      if (!is_array($vaccination_data)) {
+        $errors[] = "Shot record for '{$vaccination_type}' must be an object with date, next_due, and veterinarian fields";
+        continue;
+      }
+      
+      // Validate required fields for each vaccination
+      if (empty($vaccination_data['date'])) {
+        $errors[] = "Shot record for '{$vaccination_type}' must include 'date' field";
+      } elseif (!$this->isValidDate($vaccination_data['date'])) {
+        $errors[] = "Shot record for '{$vaccination_type}' date must be in YYYY-MM-DD format";
+      }
+      
+      if (empty($vaccination_data['next_due'])) {
+        $errors[] = "Shot record for '{$vaccination_type}' must include 'next_due' field";
+      } elseif (!$this->isValidDate($vaccination_data['next_due'])) {
+        $errors[] = "Shot record for '{$vaccination_type}' next_due must be in YYYY-MM-DD format";
+      }
+      
+      if (empty($vaccination_data['veterinarian'])) {
+        $errors[] = "Shot record for '{$vaccination_type}' must include 'veterinarian' field";
+      } elseif (!is_string($vaccination_data['veterinarian']) || strlen($vaccination_data['veterinarian']) > 255) {
+        $errors[] = "Shot record for '{$vaccination_type}' veterinarian must be a string with maximum 255 characters";
+      }
+    }
+    
+    return $errors;
+  }
+  
+  /**
+   * Validates a date string in YYYY-MM-DD format.
+   *
+   * @param string $date
+   *   The date to validate.
+   *
+   * @return bool
+   *   TRUE if valid, FALSE otherwise.
+   */
+  protected function isValidDate($date) {
+    if (!is_string($date)) {
+      return FALSE;
+    }
+    
+    $date_obj = \DateTime::createFromFormat('Y-m-d', $date);
+    return $date_obj && $date_obj->format('Y-m-d') === $date;
+  }
+
+  /**
    * Checks if a string is a valid URL.
    *
    * @param string $url
@@ -177,9 +246,33 @@ class PetDataValidator {
           'description' => 'Pet age in years',
         ],
         'shot_record' => [
-          'type' => 'string',
-          'maxLength' => 2000,
-          'description' => 'Vaccination and medical history',
+          'type' => 'object',
+          'description' => 'Vaccination records with dates and veterinarian information',
+          'patternProperties' => [
+            '^[a-zA-Z0-9_]+$' => [
+              'type' => 'object',
+              'properties' => [
+                'date' => [
+                  'type' => 'string',
+                  'pattern' => '^\\d{4}-\\d{2}-\\d{2}$',
+                  'description' => 'Vaccination date in YYYY-MM-DD format',
+                ],
+                'next_due' => [
+                  'type' => 'string',
+                  'pattern' => '^\\d{4}-\\d{2}-\\d{2}$',
+                  'description' => 'Next vaccination due date in YYYY-MM-DD format',
+                ],
+                'veterinarian' => [
+                  'type' => 'string',
+                  'maxLength' => 255,
+                  'description' => 'Veterinarian name or clinic',
+                ],
+              ],
+              'required' => ['date', 'next_due', 'veterinarian'],
+              'additionalProperties' => FALSE,
+            ],
+          ],
+          'additionalProperties' => FALSE,
         ],
         'photo' => [
           'type' => 'string',
