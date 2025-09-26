@@ -1,0 +1,26 @@
+[
+  {
+    "id": "pet-001",
+    "name": "Fluffy (Updated)",
+    "type": "cat",
+    "age": 4,
+    "shot_record": "Rabies vaccine: 2024-01-15, FVRCP vaccine: 2024-01-15, Annual checkup: 2024-01-15, Booster shots: 2025-01-15",
+    "photo": "https://example.com/photos/fluffy-updated.jpg"
+  },
+  {
+    "id": "pet-002",
+    "name": "Rex (Senior Dog)",
+    "type": "dog",
+    "age": 6,
+    "shot_record": "Rabies vaccine: 2023-12-20, DHPP vaccine: 2023-12-20, Bordetella: 2024-01-10, Senior wellness exam: 2024-06-01",
+    "photo": "https://example.com/photos/rex-senior.jpg"
+  },
+  {
+    "id": "pet-006",
+    "name": "Charlie",
+    "type": "hamster",
+    "age": 1,
+    "shot_record": "Health check: 2024-03-01",
+    "photo": "https://example.com/photos/charlie.jpg"
+  }
+]

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.5/phpunit.xsd"
+         bootstrap="./tests/bootstrap.php"
+         colors="true"
+         verbose="true">
+  
+  <coverage processUncoveredFiles="true">
+    <include>
+      <directory suffix=".php">./src</directory>
+    </include>
+    <exclude>
+      <directory>./tests</directory>
+      <directory>./vendor</directory>
+    </exclude>
+    <report>
+      <html outputDirectory="./tests/coverage/html"/>
+      <text outputFile="./tests/coverage/coverage.txt"/>
+    </report>
+  </coverage>
+
+  <testsuites>
+    <testsuite name="Unit Tests">
+      <directory>./tests/src/Unit</directory>
+    </testsuite>
+    <testsuite name="Functional Tests">
+      <directory>./tests/src/Functional</directory>
+    </testsuite>
+  </testsuites>
+
+  <groups>
+    <include>
+      <group>pet_management_api</group>
+    </include>
+  </groups>
+
+  <logging>
+    <junit outputFile="./tests/results/junit.xml"/>
+  </logging>
+
+</phpunit>

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "invalid-pet-001",
+    "name": "",
+    "type": "dinosaur",
+    "age": 150,
+    "shot_record": "This is a very long shot record that exceeds the maximum character limit for testing purposes and should generate a validation error when processed by the API",
+    "photo": "not-a-valid-url"
+  },
+  {
+    "id": "",
+    "name": "Pet with Empty ID",
+    "type": "cat"
+  },
+  {
+    "id": "pet@with#invalid$characters!",
+    "name": "Pet with Invalid ID Format",
+    "type": "dog"
+  },
+  {
+    "name": "Pet Missing ID",
+    "type": "cat",
+    "age": 3
+  },
+  {
+    "id": "pet-missing-name",
+    "type": "bird",
+    "age": 2
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "pet-001",
+    "name": "Fluffy",
+    "type": "cat",
+    "age": 3,
+    "shot_record": "Rabies vaccine: 2024-01-15, FVRCP vaccine: 2024-01-15, Annual checkup: 2024-01-15",
+    "photo": "https://example.com/photos/fluffy.jpg"
+  },
+  {
+    "id": "pet-002",
+    "name": "Rex",
+    "type": "dog",
+    "age": 5,
+    "shot_record": "Rabies vaccine: 2023-12-20, DHPP vaccine: 2023-12-20, Bordetella: 2024-01-10",
+    "photo": "https://example.com/photos/rex.jpg"
+  },
+  {
+    "id": "pet-003",
+    "name": "Tweety",
+    "type": "bird",
+    "age": 2,
+    "shot_record": "Avian polyoma vaccine: 2024-02-01",
+    "photo": "https://example.com/photos/tweety.jpg"
+  },
+  {
+    "id": "pet-004",
+    "name": "Goldie",
+    "type": "fish",
+    "age": 1,
+    "shot_record": "No vaccines required for fish",
+    "photo": "https://example.com/photos/goldie.jpg"
+  },
+  {
+    "id": "pet-005",
+    "name": "Bugs",
+    "type": "rabbit",
+    "age": 2,
+    "shot_record": "Rabbit Hemorrhagic Disease vaccine: 2024-01-30",
+    "photo": "https://example.com/photos/bugs.jpg"
+  }
+]
