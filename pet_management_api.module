@@ -8,6 +8,7 @@
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Form\FormStateInterface;
 
 /**
  * Implements hook_help().
@@ -15,7 +16,7 @@ use Drupal\Core\Session\AccountInterface;
 function pet_management_api_help($route_name, \Drupal\Core\Routing\RouteMatchInterface $route_match) {
   switch ($route_name) {
     case 'help.page.pet_management_api':
-      return '<p>' . t('This module provides a REST API endpoint for managing pet records with CRUD operations.') . '</p>';
+      return '<p>' . t('This module provides a REST API endpoint for managing pet records with CRUD operations, JSON schema validation, rate limiting, and an administrative interface.') . '</p>';
   }
 }
 
@@ -24,10 +25,45 @@ function pet_management_api_help($route_name, \Drupal\Core\Routing\RouteMatchInt
  */
 function pet_management_api_entity_access(EntityInterface $entity, $operation, AccountInterface $account) {
   if ($entity->getEntityTypeId() === 'node' && $entity->bundle() === 'pet') {
-    // Allow API access to pet nodes.
-    if (in_array($operation, ['view', 'update', 'delete']) && $account->hasPermission('access pet api')) {
+    // Allow API access to pet nodes for users with the permission.
+    if (in_array($operation, ['view', 'update', 'delete', 'create']) && $account->hasPermission('access pet management api')) {
       return AccessResult::allowed()->cachePerPermissions();
     }
   }
   return AccessResult::neutral();
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function pet_management_api_form_node_pet_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Hide the external ID field from the node form since it's managed by the API.
+  if (isset($form['field_external_id'])) {
+    $form['field_external_id']['#access'] = FALSE;
+  }
+}
+
+/**
+ * Implements hook_node_presave().
+ */
+function pet_management_api_node_presave(EntityInterface $entity) {
+  if ($entity->bundle() === 'pet') {
+    // Ensure external ID is unique when creating/updating via UI.
+    if ($entity->hasField('field_external_id') && !$entity->get('field_external_id')->isEmpty()) {
+      $external_id = $entity->get('field_external_id')->value;
+      $query = \Drupal::entityQuery('node')
+        ->condition('type', 'pet')
+        ->condition('field_external_id', $external_id)
+        ->accessCheck(FALSE);
+      
+      if (!$entity->isNew()) {
+        $query->condition('nid', $entity->id(), '<>');
+      }
+      
+      $existing = $query->execute();
+      if (!empty($existing)) {
+        \Drupal::messenger()->addError(t('A pet with external ID "@id" already exists.', ['@id' => $external_id]));
+      }
+    }
+  }
 }

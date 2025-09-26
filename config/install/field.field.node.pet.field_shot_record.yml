@@ -11,7 +11,7 @@ field_name: field_shot_record
 entity_type: node
 bundle: pet
 label: 'Shot Record'
-description: 'Vaccination and shot record information for the pet.'
+description: 'Vaccination and medical history information for the pet.'
 required: false
 translatable: false
 default_value: {  }

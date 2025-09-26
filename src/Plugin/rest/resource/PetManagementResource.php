@@ -9,12 +9,15 @@ use Drupal\node\Entity\Node;
 use Drupal\rest\ModifiedResourceResponse;
 use Drupal\rest\Plugin\ResourceBase;
 use Drupal\rest\ResourceResponse;
+use Drupal\pet_management_api\Service\PetDataValidator;
+use Drupal\pet_management_api\Service\RateLimiter;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 /**
  * Provides a resource to manage pet records.
@@ -23,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *   id = "pet_management",
  *   label = @Translation("Pet Management"),
  *   uri_paths = {
- *     "canonical" = "/api/pets",
+ *     "canonical" = "/api/pets/{id}",
  *     "create" = "/api/pets"
  *   }
  * )
@@ -45,6 +48,20 @@ class PetManagementResource extends ResourceBase {
   protected $entityTypeManager;
 
   /**
+   * The pet data validator service.
+   *
+   * @var \Drupal\pet_management_api\Service\PetDataValidator
+   */
+  protected $validator;
+
+  /**
+   * The rate limiter service.
+   *
+   * @var \Drupal\pet_management_api\Service\RateLimiter
+   */
+  protected $rateLimiter;
+
+  /**
    * Constructs a new PetManagementResource object.
    *
    * @param array $configuration
@@ -61,6 +78,10 @@ class PetManagementResource extends ResourceBase {
    *   A current user instance.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\pet_management_api\Service\PetDataValidator $validator
+   *   The pet data validator service.
+   * @param \Drupal\pet_management_api\Service\RateLimiter $rate_limiter
+   *   The rate limiter service.
    */
   public function __construct(
     array $configuration,
@@ -69,11 +90,15 @@ class PetManagementResource extends ResourceBase {
     array $serializer_formats,
     LoggerInterface $logger,
     AccountProxyInterface $current_user,
-    EntityTypeManagerInterface $entity_type_manager) {
+    EntityTypeManagerInterface $entity_type_manager,
+    PetDataValidator $validator,
+    RateLimiter $rate_limiter) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $serializer_formats, $logger);
 
     $this->currentUser = $current_user;
     $this->entityTypeManager = $entity_type_manager;
+    $this->validator = $validator;
+    $this->rateLimiter = $rate_limiter;
   }
 
   /**
@@ -87,7 +112,9 @@ class PetManagementResource extends ResourceBase {
       $container->getParameter('serializer.formats'),
       $container->get('logger.factory')->get('pet_management_api'),
       $container->get('current_user'),
-      $container->get('entity_type.manager')
+      $container->get('entity_type.manager'),
+      $container->get('pet_management_api.validator'),
+      $container->get('pet_management_api.rate_limiter')
     );
   }
 
@@ -105,42 +132,52 @@ class PetManagementResource extends ResourceBase {
    */
   public function get($id = NULL) {
     // Check permissions.
-    if (!$this->currentUser->hasPermission('access pet api')) {
-      throw new AccessDeniedHttpException();
-    }
+    $this->checkPermissions();
+    
+    // Apply rate limiting.
+    $this->rateLimiter->checkLimit();
 
     $node_storage = $this->entityTypeManager->getStorage('node');
 
-    if ($id) {
-      // Get specific pet by external ID.
-      $query = $node_storage->getQuery()
-        ->condition('type', 'pet')
-        ->condition('field_external_id', $id)
-        ->accessCheck(FALSE);
-      $nids = $query->execute();
+    try {
+      if ($id) {
+        // Get specific pet by external ID.
+        $pet = $this->findPetByExternalId($id);
+        if (!$pet) {
+          $this->logger->warning('Pet not found with external ID: @id', ['@id' => $id]);
+          throw new HttpException(404, "Pet with ID '$id' not found.");
+        }
+        $data = $this->formatPetData($pet);
+        $this->logger->info('Retrieved pet with external ID: @id by user @user', [
+          '@id' => $id,
+          '@user' => $this->currentUser->id(),
+        ]);
+      }
+      else {
+        // Get all pets.
+        $query = $node_storage->getQuery()
+          ->condition('type', 'pet')
+          ->accessCheck(FALSE)
+          ->sort('created', 'DESC');
+        $nids = $query->execute();
 
-      if (empty($nids)) {
-        throw new HttpException(404, "Pet with ID $id not found.");
+        $pets = $node_storage->loadMultiple($nids);
+        $data = [];
+        foreach ($pets as $pet) {
+          $data[] = $this->formatPetData($pet);
+        }
+        $this->logger->info('Retrieved @count pets by user @user', [
+          '@count' => count($data),
+          '@user' => $this->currentUser->id(),
+        ]);
       }
 
-      $pet = $node_storage->load(reset($nids));
-      $data = $this->formatPetData($pet);
+      return new ResourceResponse($data, 200);
     }
-    else {
-      // Get all pets.
-      $query = $node_storage->getQuery()
-        ->condition('type', 'pet')
-        ->accessCheck(FALSE);
-      $nids = $query->execute();
-
-      $pets = $node_storage->loadMultiple($nids);
-      $data = [];
-      foreach ($pets as $pet) {
-        $data[] = $this->formatPetData($pet);
-      }
+    catch (\Exception $e) {
+      $this->logger->error('Error retrieving pets: @message', ['@message' => $e->getMessage()]);
+      throw new HttpException(500, 'Internal server error occurred while retrieving pets.');
     }
-
-    return new ResourceResponse($data, 200);
   }
 
   /**
@@ -157,62 +194,106 @@ class PetManagementResource extends ResourceBase {
    */
   public function post($data) {
     // Check permissions.
-    if (!$this->currentUser->hasPermission('access pet api')) {
-      throw new AccessDeniedHttpException();
-    }
+    $this->checkPermissions();
+    
+    // Apply rate limiting.
+    $this->rateLimiter->checkLimit();
 
     if (!is_array($data)) {
-      throw new BadRequestHttpException('Request data must be an array.');
+      throw new BadRequestHttpException('Request data must be an array of pet objects.');
+    }
+
+    if (count($data) > 1000) {
+      throw new BadRequestHttpException('Maximum 1000 pet records allowed per request.');
+    }
+
+    if (empty($data)) {
+      throw new BadRequestHttpException('Request data cannot be empty.');
     }
 
     $results = [];
     $node_storage = $this->entityTypeManager->getStorage('node');
 
-    foreach ($data as $pet_data) {
-      if (!isset($pet_data['id'])) {
-        $results[] = ['error' => 'Pet ID is required'];
-        continue;
-      }
-
-      $external_id = $pet_data['id'];
-
-      // Check if pet already exists.
-      $query = $node_storage->getQuery()
-        ->condition('type', 'pet')
-        ->condition('field_external_id', $external_id)
-        ->accessCheck(FALSE);
-      $existing_nids = $query->execute();
-
+    foreach ($data as $index => $pet_data) {
       try {
-        if (!empty($existing_nids)) {
-          // Update existing pet.
-          $pet = $node_storage->load(reset($existing_nids));
-          $this->updatePetFields($pet, $pet_data);
-          $pet->save();
+        // Validate individual pet data.
+        $validation_errors = $this->validator->validate($pet_data);
+        if (!empty($validation_errors)) {
           $results[] = [
+            'index' => $index,
+            'id' => $pet_data['id'] ?? 'unknown',
+            'status' => 'error',
+            'errors' => $validation_errors,
+          ];
+          continue;
+        }
+
+        $external_id = $pet_data['id'];
+
+        // Check if pet already exists.
+        $existing_pet = $this->findPetByExternalId($external_id);
+
+        if ($existing_pet) {
+          // Update existing pet.
+          $this->updatePetFields($existing_pet, $pet_data);
+          $existing_pet->save();
+          $results[] = [
+            'index' => $index,
             'id' => $external_id,
             'status' => 'updated',
-            'nid' => $pet->id(),
+            'nid' => $existing_pet->id(),
           ];
+          $this->logger->info('Updated pet with external ID: @id', ['@id' => $external_id]);
         }
         else {
           // Create new pet.
-          $pet = $this->createPetNode($pet_data);
-          $pet->save();
+          $new_pet = $this->createPetNode($pet_data);
+          $new_pet->save();
           $results[] = [
+            'index' => $index,
             'id' => $external_id,
             'status' => 'created',
-            'nid' => $pet->id(),
+            'nid' => $new_pet->id(),
           ];
+          $this->logger->info('Created pet with external ID: @id', ['@id' => $external_id]);
         }
       }
       catch (EntityStorageException $e) {
         $results[] = [
-          'id' => $external_id,
-          'error' => 'Failed to save pet: ' . $e->getMessage(),
+          'index' => $index,
+          'id' => $pet_data['id'] ?? 'unknown',
+          'status' => 'error',
+          'errors' => ['Failed to save pet: ' . $e->getMessage()],
         ];
+        $this->logger->error('Storage error for pet @id: @message', [
+          '@id' => $pet_data['id'] ?? 'unknown',
+          '@message' => $e->getMessage(),
+        ]);
+      }
+      catch (\Exception $e) {
+        $results[] = [
+          'index' => $index,
+          'id' => $pet_data['id'] ?? 'unknown',
+          'status' => 'error',
+          'errors' => ['Unexpected error: ' . $e->getMessage()],
+        ];
+        $this->logger->error('Unexpected error for pet @id: @message', [
+          '@id' => $pet_data['id'] ?? 'unknown',
+          '@message' => $e->getMessage(),
+        ]);
       }
     }
+
+    // Count successful operations.
+    $successful = count(array_filter($results, function($result) {
+      return in_array($result['status'], ['created', 'updated']);
+    }));
+
+    $this->logger->info('Processed @total pets, @successful successful by user @user', [
+      '@total' => count($results),
+      '@successful' => $successful,
+      '@user' => $this->currentUser->id(),
+    ]);
 
     return new ModifiedResourceResponse($results, 200);
   }
@@ -231,49 +312,104 @@ class PetManagementResource extends ResourceBase {
    */
   public function delete($data) {
     // Check permissions.
-    if (!$this->currentUser->hasPermission('access pet api')) {
-      throw new AccessDeniedHttpException();
-    }
+    $this->checkPermissions();
+    
+    // Apply rate limiting.
+    $this->rateLimiter->checkLimit();
 
     if (!is_array($data) || !isset($data['ids'])) {
       throw new BadRequestHttpException('Request must contain an "ids" array.');
     }
 
+    if (!is_array($data['ids'])) {
+      throw new BadRequestHttpException('The "ids" field must be an array.');
+    }
+
+    if (count($data['ids']) > 1000) {
+      throw new BadRequestHttpException('Maximum 1000 pet IDs allowed per delete request.');
+    }
+
     $results = [];
-    $node_storage = $this->entityTypeManager->getStorage('node');
 
     foreach ($data['ids'] as $external_id) {
-      $query = $node_storage->getQuery()
-        ->condition('type', 'pet')
-        ->condition('field_external_id', $external_id)
-        ->accessCheck(FALSE);
-      $nids = $query->execute();
-
-      if (!empty($nids)) {
-        try {
-          $pet = $node_storage->load(reset($nids));
+      try {
+        $pet = $this->findPetByExternalId($external_id);
+        
+        if ($pet) {
           $pet->delete();
           $results[] = [
             'id' => $external_id,
             'status' => 'deleted',
           ];
+          $this->logger->info('Deleted pet with external ID: @id', ['@id' => $external_id]);
         }
-        catch (EntityStorageException $e) {
+        else {
           $results[] = [
             'id' => $external_id,
-            'error' => 'Failed to delete pet: ' . $e->getMessage(),
+            'status' => 'not_found',
+            'message' => 'Pet not found',
           ];
         }
       }
-      else {
+      catch (EntityStorageException $e) {
         $results[] = [
           'id' => $external_id,
-          'error' => 'Pet not found',
+          'status' => 'error',
+          'message' => 'Failed to delete pet: ' . $e->getMessage(),
         ];
+        $this->logger->error('Error deleting pet @id: @message', [
+          '@id' => $external_id,
+          '@message' => $e->getMessage(),
+        ]);
       }
     }
 
+    // Count successful deletions.
+    $deleted = count(array_filter($results, function($result) {
+      return $result['status'] === 'deleted';
+    }));
+
+    $this->logger->info('Processed @total deletion requests, @deleted successful by user @user', [
+      '@total' => count($results),
+      '@deleted' => $deleted,
+      '@user' => $this->currentUser->id(),
+    ]);
+
     return new ModifiedResourceResponse($results, 200);
+  }
+
+  /**
+   * Checks user permissions.
+   *
+   * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+   */
+  protected function checkPermissions() {
+    if (!$this->currentUser->hasPermission('access pet management api')) {
+      throw new AccessDeniedHttpException('Access denied. You need the "access pet management api" permission.');
+    }
+  }
+
+  /**
+   * Finds a pet by external ID.
+   *
+   * @param string $external_id
+   *   The external ID to search for.
+   *
+   * @return \Drupal\node\Entity\Node|null
+   *   The pet node or NULL if not found.
+   */
+  protected function findPetByExternalId($external_id) {
+    $query = $this->entityTypeManager->getStorage('node')->getQuery()
+      ->condition('type', 'pet')
+      ->condition('field_external_id', $external_id)
+      ->accessCheck(FALSE);
+    $nids = $query->execute();
+
+    if (!empty($nids)) {
+      return $this->entityTypeManager->getStorage('node')->load(reset($nids));
+    }
+
+    return NULL;
   }
 
   /**
@@ -288,14 +424,15 @@ class PetManagementResource extends ResourceBase {
   protected function createPetNode(array $data) {
     $pet = Node::create([
       'type' => 'pet',
-      'title' => $data['name'] ?? 'Unnamed Pet',
+      'title' => $data['name'],
       'field_external_id' => $data['id'],
-      'field_pet_name' => $data['name'] ?? '',
-      'field_pet_type' => $data['type'] ?? '',
+      'field_pet_name' => $data['name'],
+      'field_pet_type' => $data['type'] ?? 'other',
       'field_pet_age' => $data['age'] ?? NULL,
       'field_shot_record' => $data['shot_record'] ?? '',
       'field_photo' => $data['photo'] ?? '',
       'status' => 1,
+      'uid' => $this->currentUser->id(),
     ]);
 
     return $pet;
@@ -326,6 +463,9 @@ class PetManagementResource extends ResourceBase {
     if (isset($data['photo'])) {
       $pet->set('field_photo', $data['photo']);
     }
+    
+    // Update modification time.
+    $pet->set('changed', \Drupal::time()->getRequestTime());
   }
 
   /**
@@ -340,12 +480,14 @@ class PetManagementResource extends ResourceBase {
   protected function formatPetData(Node $pet) {
     return [
       'id' => $pet->get('field_external_id')->value,
-      'nid' => $pet->id(),
+      'nid' => (int) $pet->id(),
       'name' => $pet->get('field_pet_name')->value,
       'type' => $pet->get('field_pet_type')->value,
-      'age' => $pet->get('field_pet_age')->value,
+      'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
       'shot_record' => $pet->get('field_shot_record')->value,
       'photo' => $pet->get('field_photo')->value,
+      'created' => (int) $pet->getCreatedTime(),
+      'updated' => (int) $pet->getChangedTime(),
     ];
   }
 

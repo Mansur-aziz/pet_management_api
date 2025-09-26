@@ -2,8 +2,8 @@ langcode: en
 status: true
 dependencies:
   module:
-    - node
     - text
+    - node
 id: node.field_shot_record
 field_name: field_shot_record
 entity_type: node

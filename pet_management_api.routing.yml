@@ -1,42 +1,23 @@
-rest.pet_management.GET:
-  path: '/api/pets/{id}'
+pet_management_api.admin_config:
+  path: '/admin/config/services/pet-management-api'
+  defaults:
+    _controller: '\Drupal\pet_management_api\Controller\PetManagementController::adminOverview'
+    _title: 'Pet Management API'
+  requirements:
+    _permission: 'administer pet management api'
+
+pet_management_api.pet_list:
+  path: '/admin/config/services/pet-management-api/pets'
+  defaults:
+    _controller: '\Drupal\pet_management_api\Controller\PetManagementController::petList'
+    _title: 'Pet List'
+  requirements:
+    _permission: 'administer pet management api'
+
+pet_management_api.schema:
+  path: '/api/pets/schema'
+  defaults:
+    _controller: '\Drupal\pet_management_api\Controller\PetManagementController::apiSchema'
+  requirements:
+    _access: 'TRUE'
   methods: [GET]
-  requirements:
-    _permission: 'access pet api'
-    id: \d+|[a-zA-Z0-9_-]+
-  options:
-    _auth: ['basic_auth', 'cookie']
-  defaults:
-    _rest_resource_config: pet_management
-
-rest.pet_management.GET.collection:
-  path: '/api/pets'
-  methods: [GET]
-  requirements:
-    _permission: 'access pet api'
-  options:
-    _auth: ['basic_auth', 'cookie']
-  defaults:
-    _rest_resource_config: pet_management
-
-rest.pet_management.POST:
-  path: '/api/pets'
-  methods: [POST]
-  requirements:
-    _permission: 'access pet api'
-    _format: 'json'
-  options:
-    _auth: ['basic_auth', 'cookie']
-  defaults:
-    _rest_resource_config: pet_management
-
-rest.pet_management.DELETE:
-  path: '/api/pets'
-  methods: [DELETE]
-  requirements:
-    _permission: 'access pet api'
-    _format: 'json'
-  options:
-    _auth: ['basic_auth', 'cookie']
-  defaults:
-    _rest_resource_config: pet_management

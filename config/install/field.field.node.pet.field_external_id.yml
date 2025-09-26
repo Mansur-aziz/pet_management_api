@@ -9,7 +9,7 @@ field_name: field_external_id
 entity_type: node
 bundle: pet
 label: 'External ID'
-description: 'The external ID used by the API to identify this pet record.'
+description: 'Unique external identifier for API operations. This field is managed by the API and should not be edited manually.'
 required: true
 translatable: false
 default_value: {  }

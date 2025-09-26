@@ -8,7 +8,7 @@ id: node.pet.field_photo
 field_name: field_photo
 entity_type: node
 bundle: pet
-label: 'Photo'
+label: 'Photo URL'
 description: 'URL or path to the pet photo.'
 required: false
 translatable: false

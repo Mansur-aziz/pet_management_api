@@ -1,0 +1,88 @@
+.pet-management-admin {
+  max-width: 1200px;
+}
+
+.pet-stats {
+  display: flex;
+  gap: 2rem;
+  margin: 1rem 0;
+}
+
+.stat-item {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  min-width: 120px;
+}
+
+.stat-item h3 {
+  color: #0073aa;
+  font-size: 2rem;
+  margin: 0 0 0.5rem 0;
+}
+
+.stat-item p {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.rate-limits {
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  border-radius: 0.25rem;
+  padding: 1rem;
+}
+
+.rate-limits p {
+  margin: 0.5rem 0;
+}
+
+.api-docs {
+  background: #f8f9fa;
+  padding: 1rem;
+  border-radius: 0.25rem;
+}
+
+.api-docs h4 {
+  color: #0073aa;
+  margin-top: 1rem;
+}
+
+.api-docs ul {
+  margin: 0.5rem 0 1rem 1.5rem;
+}
+
+.pet-list-admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pet-list-admin th,
+.pet-list-admin td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.pet-list-admin th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
+
+.pet-list-admin tr:hover {
+  background-color: #f8f9fa;
+}
+
+@media (max-width: 768px) {
+  .pet-stats {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .stat-item {
+    min-width: auto;
+  }
+}

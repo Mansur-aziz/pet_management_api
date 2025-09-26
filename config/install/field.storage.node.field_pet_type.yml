@@ -2,16 +2,24 @@ langcode: en
 status: true
 dependencies:
   module:
+    - options
     - node
 id: node.field_pet_type
 field_name: field_pet_type
 entity_type: node
-type: string
+type: list_string
 settings:
-  max_length: 255
-  is_ascii: false
-  case_sensitive: false
-module: core
+  allowed_values:
+    dog: Dog
+    cat: Cat
+    bird: Bird
+    fish: Fish
+    rabbit: Rabbit
+    hamster: Hamster
+    reptile: Reptile
+    other: Other
+  allowed_values_function: ''
+module: options
 locked: false
 cardinality: 1
 translatable: true

@@ -4,16 +4,19 @@ dependencies:
   config:
     - field.storage.node.field_pet_type
     - node.type.pet
+  module:
+    - options
 id: node.pet.field_pet_type
 field_name: field_pet_type
 entity_type: node
 bundle: pet
 label: 'Pet Type'
-description: 'The type of pet (dog, cat, bird, etc.).'
+description: 'The type/species of the pet.'
 required: false
 translatable: false
-default_value: {  }
+default_value:
+  -
+    value: other
 default_value_callback: ''
-settings:
-  text_processing: false
-field_type: string
+settings: {  }
+field_type: list_string

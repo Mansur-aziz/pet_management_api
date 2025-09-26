@@ -9,14 +9,14 @@ field_name: field_pet_age
 entity_type: node
 bundle: pet
 label: 'Pet Age'
-description: 'The age of the pet in years.'
+description: 'Age of the pet in years.'
 required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
 settings:
   min: 0
-  max: null
+  max: 100
   prefix: ''
   suffix: ' years'
 field_type: integer

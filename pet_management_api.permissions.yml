@@ -1,8 +1,12 @@
-access pet api:
+access pet management api:
   title: 'Access Pet Management API'
-  description: 'Allow users to access the Pet Management REST API endpoints.'
-  
-administer pet api:
+  description: 'Allow users to access the Pet Management REST API endpoints for CRUD operations.'
+
+administer pet management api:
   title: 'Administer Pet Management API'
-  description: 'Allow users to administer Pet Management API settings.'
+  description: 'Allow users to configure Pet Management API settings and view admin reports.'
   restrict access: true
+
+view pet api logs:
+  title: 'View Pet API Logs'
+  description: 'Allow users to view API operation logs and analytics.'
