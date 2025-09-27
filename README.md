@@ -139,16 +139,25 @@ The API supports two authentication methods:
 curl -X POST "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
   -u admin:admin \
-  -d '[
-    {
-      "id": "pet-001",
-      "name": "Fluffy",
-      "type": "cat",
-      "age": 3,
-      "shot_record": "Vaccinated 2024-01-15",
-      "photo": "https://example.com/fluffy.jpg"
-    }
-  ]'
+  -d '[{
+        "id": "dummy-pet-003",
+        "name": "Fluffy new",
+        "type": "dog",
+        "age": 6,
+        "shot_record": {
+          "rabies": {
+            "date": "2024-03-16",
+            "next_due": "2025-03-17",
+            "veterinarian": "Dr. Smith new"
+          },
+          "fvrcp": {
+            "date": "2024-02-10",
+            "next_due": "2025-02-11",
+            "veterinarian": "Dr. Smith"
+          }
+        },
+        "photo": "https://example.com/fluffy.jpg"
+      }]'
 ```
 
 #### Get All Pets

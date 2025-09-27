@@ -12,4 +12,6 @@ dependencies:
   - drupal:field
   - drupal:text
   - drupal:options
+  - paragraphs:paragraphs
+  - drupal:datetime
 configure: pet_management_api.admin_config

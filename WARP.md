@@ -11,7 +11,7 @@ This is a comprehensive Drupal 10+ custom module that provides a REST API for ma
 ### Module Management
 ```bash
 # Enable the module and dependencies
-drush en rest serialization basic_auth user node field text options
+drush en rest serialization basic_auth user node field text options datetime paragraphs
 drush en pet_management_api
 
 # Clear Drupal cache (required after most changes)
@@ -54,7 +54,25 @@ curl -X GET "https://practicespace.ddev.site/api/pets/122" \
 curl -X POST "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
   -u admin:admin \
-  -d '[{"id":"test-001","name":"Test Pet","type":"cat","age":2}]'
+  -d '[{
+    "id":"test-001",
+    "name":"Test Pet",
+    "type":"cat",
+    "age":2,
+    "shot_record": {
+      "rabies": {
+        "date": "2024-03-15",
+        "next_due": "2025-03-15",
+        "veterinarian": "Dr. Smith"
+      },
+      "fvrcp": {
+        "date": "2024-02-10",
+        "next_due": "2025-02-10",
+        "veterinarian": "Dr. Smith"
+      }
+    },
+    "photo": "https://example.com/fluffy.jpg"
+  }]'
 
 # Test DELETE pets
 curl -X DELETE "https://practicespace.ddev.site/api/pets" \
@@ -131,8 +149,15 @@ cd /path/to/drupal
 
 **Content Type Configuration** (`config/install/`)
 - Defines the "Pet" content type with required fields
-- Field configurations include: external_id (required), pet_name, pet_type, pet_age, shot_record, photo
+- Field configurations include: external_id (required), pet_name, pet_type, pet_age, vaccination_records, photo
 - External ID field serves as the API identifier, separate from Drupal's internal node ID
+- Vaccination records use Drupal's Paragraph module for structured data storage
+
+**Vaccination Records Paragraph Type** (`paragraphs.paragraphs_type.vaccination_record`)
+- Structured paragraph entity for storing vaccination information
+- Fields include: vaccine_type (select list), vaccination_date (date), next_due_date (date), veterinarian (text)
+- Supports multiple vaccination records per pet
+- Provides proper data validation and querying capabilities
 
 ### Data Flow
 

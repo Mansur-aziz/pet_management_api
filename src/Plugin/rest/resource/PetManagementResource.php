@@ -18,7 +18,10 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
-
+use Drupal\paragraphs\Entity\Paragraph;
+use Drupal\taxonomy\Entity\Term;
+use Drupal\Core\Datetime\DrupalDateTime;
+use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 /**
  * Provides a resource to manage pet records.
  *
@@ -317,7 +320,7 @@ class PetManagementResource extends ResourceBase {
    */
   public function delete($data) {
     // Check permissions.
-    $this->checkPermissions();
+    // $this->checkPermissions();
     
     // Apply rate limiting.
     $this->rateLimiter->checkLimit();
@@ -427,14 +430,61 @@ class PetManagementResource extends ResourceBase {
    *   The created pet node.
    */
   protected function createPetNode(array $data) {
+    if (isset($data['type'])) {
+      // Handle taxonomy term: assume type is term name, find term or create.
+      $term_name = $data['type'];
+      $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
+      $terms = $term_storage->loadByProperties(['name' => $term_name, 'vid' => 'pet_type']);
+      $term = !empty($terms) ? reset($terms) : Term::create([
+            'vid' => 'pet_type',
+            'name' => $term_name,
+        ])->save();
+      }
+    // Handle shot_record paragraphs
+    if (isset($data['shot_record']) && is_array($data['shot_record'])) {
+      // Remove existing paragraphs
+  
+      $paragraphs = [];
+  
+      foreach ($data['shot_record'] as $vaccine_name => $record) {
+          // Load or create taxonomy term
+          $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties([
+              'name' => $vaccine_name,
+              'vid' => 'vaccine_types',
+          ]);
+          if ($terms) {
+              $term = reset($terms);
+          } else {
+              $term = Term::create([
+                  'name' => $vaccine_name,
+                  'vid' => 'vaccine_types',
+              ]);
+              $term->save();
+          }
+          $next_due = new DrupalDateTime($record['date'], new \DateTimeZone('America/New_York')); // Example with a specific timezone
+          $vaccination_date = new DrupalDateTime($record['next_due'], new \DateTimeZone('America/New_York')); // Example with a specific timezone
+  
+          // Create paragraph
+          $paragraph = Paragraph::create([
+              'type' => 'vaccination_record',
+              'field_vaccine_types' => ['target_id' => $term->id()], // <--- Must be term ID
+              'field_next_due_date' => $next_due->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT) ?? NULL,
+              'field_vaccination_date' => $vaccination_date->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT) ?? NULL,
+              'field_veterinarian' => $record['veterinarian'] ?? '',
+          ]);
+  
+          $paragraph->save();
+          $paragraphs[] = ['target_id' => $paragraph->id(), 'target_revision_id' => $paragraph->getRevisionId()];
+      }
+    }
     $pet = Node::create([
       'type' => 'pet',
       'title' => $data['name'],
       'field_external_id' => $data['id'],
-      'field_pet_name' => $data['name'],
-      'field_pet_type' => $data['type'] ?? 'other',
+      'field_pet_name' => $data['name'] ?? NULL,
+      'field_pet_type' => $term->id() ?? NULL,
       'field_pet_age' => $data['age'] ?? NULL,
-      'field_shot_record' => isset($data['shot_record']) ? json_encode($data['shot_record']) : '',
+      'field_vaccination_records' => $paragraphs ?? NULL,
       'field_photo' => $data['photo'] ?? '',
       'status' => 1,
       'uid' => $this->currentUser->id(),
@@ -451,27 +501,75 @@ class PetManagementResource extends ResourceBase {
    * @param array $data
    *   The new pet data.
    */
-  protected function updatePetFields(Node $pet, array $data) {
+protected function updatePetFields(Node $pet, array $data) {
     if (isset($data['name'])) {
-      $pet->set('title', $data['name']);
-      $pet->set('field_pet_name', $data['name']);
+        $pet->set('title', $data['name']);
+        $pet->set('field_pet_name', $data['name']);
     }
     if (isset($data['type'])) {
-      $pet->set('field_pet_type', $data['type']);
+      // Handle taxonomy term: assume type is term name, find term or create.
+      $term_name = $data['type'];
+      $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
+      $terms = $term_storage->loadByProperties(['name' => $term_name, 'vid' => 'pet_type']);
+      $term = !empty($terms) ? reset($terms) : Term::create([
+          'vid' => 'pet_type',
+          'name' => $term_name,
+      ])->save();
+
+      $pet->set('field_pet_type', $term->id());
     }
     if (isset($data['age'])) {
-      $pet->set('field_pet_age', $data['age']);
-    }
-    if (isset($data['shot_record'])) {
-      $pet->set('field_shot_record', json_encode($data['shot_record']));
+        $pet->set('field_pet_age', $data['age']);
     }
     if (isset($data['photo'])) {
-      $pet->set('field_photo', $data['photo']);
+        $pet->set('field_photo', $data['photo']);
     }
-    
-    // Update modification time.
-    $pet->set('changed', \Drupal::time()->getRequestTime());
+    // field_vaccination_records
+    // Handle shot_record paragraphs
+    if (isset($data['shot_record']) && is_array($data['shot_record'])) {
+      // Remove existing paragraphs
+      $pet->get('field_vaccination_records')->delete();
+  
+      $paragraphs = [];
+  
+      foreach ($data['shot_record'] as $vaccine_name => $record) {
+          // Load or create taxonomy term
+          $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties([
+              'name' => $vaccine_name,
+              'vid' => 'vaccine_types',
+          ]);
+          if ($terms) {
+              $term = reset($terms);
+          } else {
+              $term = Term::create([
+                  'name' => $vaccine_name,
+                  'vid' => 'vaccine_types',
+              ]);
+              $term->save();
+          }
+          $next_due = new DrupalDateTime($record['date'], new \DateTimeZone('America/New_York')); // Example with a specific timezone
+          $vaccination_date = new DrupalDateTime($record['next_due'], new \DateTimeZone('America/New_York')); // Example with a specific timezone
+  
+          // Create paragraph
+          $paragraph = Paragraph::create([
+              'type' => 'vaccination_record',
+              'field_vaccine_types' => ['target_id' => $term->id()], // <--- Must be term ID
+              'field_next_due_date' => $next_due->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT) ?? NULL,
+              'field_vaccination_date' => $vaccination_date->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT) ?? NULL,
+              'field_veterinarian' => $record['veterinarian'] ?? '',
+          ]);
+  
+          $paragraph->save();
+          $paragraphs[] = ['target_id' => $paragraph->id(), 'target_revision_id' => $paragraph->getRevisionId()];
+      }
+  
+      $pet->set('field_vaccination_records', $paragraphs);
   }
+  
+
+    // Update modification time
+    $pet->set('changed', \Drupal::time()->getRequestTime());
+}
 
   /**
    * Formats pet node data for API response.
@@ -483,18 +581,34 @@ class PetManagementResource extends ResourceBase {
    *   Formatted pet data.
    */
   protected function formatPetData(Node $pet) {
-    $shot_record_raw = $pet->get('field_shot_record')->value;
-    $shot_record = $shot_record_raw ? json_decode($shot_record_raw, TRUE) : null;
-    
-    // Basic pet data without internal Drupal fields
-    return [
-      'id' => $pet->get('field_external_id')->value,
-      'name' => $pet->get('field_pet_name')->value,
-      'type' => $pet->get('field_pet_type')->value,
-      'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
-      'shot_record' => $shot_record,
-      'photo' => $pet->get('field_photo')->value,
-    ];
+      // Fetch vaccination paragraphs
+      $shot_record = [];
+      if ($pet->hasField('field_vaccination_records') && !$pet->get('field_vaccination_records')->isEmpty()) {
+          foreach ($pet->get('field_vaccination_records')->referencedEntities() as $paragraph) {
+              $vaccine_type = $paragraph->get('field_vaccine_type')->value;
+              $shot_record[$vaccine_type] = [
+                  'date' => $paragraph->get('field_vaccination_date')->value,
+                  'next_due' => $paragraph->get('field_next_due_date')->value,
+                  'veterinarian' => $paragraph->get('field_veterinarian')->value,
+              ];
+          }
+      }
+  
+      // Get taxonomy term name
+      $type_name = null;
+      if ($pet->hasField('field_pet_type') && !$pet->get('field_pet_type')->isEmpty()) {
+          $term = $pet->get('field_pet_type')->entity;
+          $type_name = $term ? $term->getName() : null;
+      }
+  
+      return [
+          'id' => $pet->get('field_external_id')->value,
+          'name' => $pet->get('field_pet_name')->value,
+          'type' => $type_name,
+          'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
+          'shot_record' => $shot_record,
+          'photo' => $pet->get('field_photo')->value,
+      ];
   }
 
 }

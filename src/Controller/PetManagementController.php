@@ -9,6 +9,9 @@ use Drupal\pet_management_api\Service\PetDataValidator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Drupal\Core\Url;
+use Drupal\paragraphs\Entity\Paragraph;
+use Drupal\node\Entity\Node;
+use Drupal\taxonomy\Entity\Term;
 
 /**
  * Controller for Pet Management API administrative pages.
@@ -331,15 +334,48 @@ class PetManagementController extends ControllerBase {
    * @return array
    *   Formatted pet data.
    */
-  protected function formatPetData($pet) {
-    $shot_record_raw = $pet->get('field_shot_record')->value;
-    $shot_record = $shot_record_raw ? json_decode($shot_record_raw, TRUE) : null;
-    
-    // Basic pet data without internal Drupal fields
+  protected function formatPetData(Node $pet) {
+    $shot_record = [];
+  
+    // Handle vaccination paragraphs
+    if (!$pet->get('field_vaccination_records')->isEmpty()) {
+      foreach ($pet->get('field_vaccination_records')->referencedEntities() as $paragraph) {
+        if ($paragraph instanceof Paragraph && $paragraph->bundle() === 'vaccination_record') {
+
+          $vaccine_term_reference_field = $paragraph->get('field_vaccine_types');
+          $vaccine_term_id = $vaccine_term_reference_field->target_id;
+          $vaccine_term = Term::load($vaccine_term_id);
+          if ($vaccine_term) {
+            $vaccine_term_name = $vaccine_term->getName(); // Or $vaccine_term->label() for a more generic approach.
+          }
+          $vaccine_type = $vaccine_term_name ?? 'unknown';
+
+
+  
+          // If there are multiple records for the same vaccine type, keep them all.
+          $shot_record[$vaccine_type][] = [
+            'date' => $paragraph->get('field_vaccination_date')->value ?? null,
+            'next_due' => $paragraph->get('field_next_due_date')->value ?? null,
+            'veterinarian' => $paragraph->get('field_veterinarian')->value ?? null,
+          ];
+        }
+      }
+    }
+  
+    // Handle taxonomy for pet type
+    $pet_type = null;
+    if (!$pet->get('field_pet_type')->isEmpty()) {
+      $terms = $pet->get('field_pet_type')->referencedEntities();
+      $pet_type = array_map(fn($term) => $term->label(), $terms);
+      // If only one type, return string instead of array
+      $pet_type = count($pet_type) === 1 ? reset($pet_type) : $pet_type;
+    }
+  
+    // Return formatted data
     return [
       'id' => $pet->get('field_external_id')->value,
       'name' => $pet->get('field_pet_name')->value,
-      'type' => $pet->get('field_pet_type')->value,
+      'type' => $pet_type,
       'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
       'shot_record' => $shot_record,
       'photo' => $pet->get('field_photo')->value,
