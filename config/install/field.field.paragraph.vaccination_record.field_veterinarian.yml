@@ -1,0 +1,19 @@
+uuid: 11fe682e-2e22-4487-a7e4-9e65efcc2bc4
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_veterinarian
+    - paragraphs.paragraphs_type.vaccination_record
+id: paragraph.vaccination_record.field_veterinarian
+field_name: field_veterinarian
+entity_type: paragraph
+bundle: vaccination_record
+label: Veterinarian
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

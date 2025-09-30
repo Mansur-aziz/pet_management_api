@@ -1,0 +1,20 @@
+uuid: 94f00a2d-6143-4e85-b3b8-73fa26b902c6
+langcode: en
+status: true
+dependencies:
+  module:
+    - datetime
+    - paragraphs
+id: paragraph.field_vaccination_date
+field_name: field_vaccination_date
+entity_type: paragraph
+type: datetime
+settings:
+  datetime_type: datetime
+module: datetime
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

@@ -1,3 +1,4 @@
+uuid: a461d7c9-38ac-4718-887f-752030327110
 langcode: en
 status: true
 dependencies:
@@ -6,10 +7,11 @@ dependencies:
 id: node.field_pet_age
 field_name: field_pet_age
 entity_type: node
-type: integer
+type: string
 settings:
-  unsigned: true
-  size: normal
+  max_length: 255
+  case_sensitive: false
+  is_ascii: false
 module: core
 locked: false
 cardinality: 1

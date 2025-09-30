@@ -1,3 +1,4 @@
+uuid: d2e22bde-a59a-4531-a817-fde117e33e7e
 langcode: en
 status: true
 dependencies:
@@ -9,8 +10,8 @@ entity_type: node
 type: string
 settings:
   max_length: 255
-  is_ascii: false
   case_sensitive: false
+  is_ascii: false
 module: core
 locked: false
 cardinality: 1

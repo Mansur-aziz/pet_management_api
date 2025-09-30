@@ -1,0 +1,21 @@
+uuid: c7d79b04-1fc2-4fe9-a300-74bd9d543f0b
+langcode: en
+status: true
+dependencies:
+  module:
+    - paragraphs
+id: paragraph.field_veterinarian
+field_name: field_veterinarian
+entity_type: paragraph
+type: string
+settings:
+  max_length: 255
+  case_sensitive: false
+  is_ascii: false
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

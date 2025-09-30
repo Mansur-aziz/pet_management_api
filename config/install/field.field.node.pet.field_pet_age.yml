@@ -1,3 +1,4 @@
+uuid: 27604868-6be4-4f89-bb85-cfb6eda2c9d6
 langcode: en
 status: true
 dependencies:
@@ -8,15 +9,11 @@ id: node.pet.field_pet_age
 field_name: field_pet_age
 entity_type: node
 bundle: pet
-label: 'Pet Age'
-description: 'Age of the pet in years.'
+label: "Pet Age\t"
+description: ''
 required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
-settings:
-  min: 0
-  max: 100
-  prefix: ''
-  suffix: ' years'
-field_type: integer
+settings: {  }
+field_type: string

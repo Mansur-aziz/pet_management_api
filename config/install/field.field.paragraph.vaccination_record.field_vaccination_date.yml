@@ -1,0 +1,21 @@
+uuid: b73e3f60-8366-4c59-9386-d02b83c13867
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_vaccination_date
+    - paragraphs.paragraphs_type.vaccination_record
+  module:
+    - datetime
+id: paragraph.vaccination_record.field_vaccination_date
+field_name: field_vaccination_date
+entity_type: paragraph
+bundle: vaccination_record
+label: "Vaccination Date\t"
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

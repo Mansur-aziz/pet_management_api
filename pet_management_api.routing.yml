@@ -14,13 +14,6 @@ pet_management_api.pet_list:
   requirements:
     _permission: 'administer pet management api'
 
-pet_management_api.pets_collection:
-  path: '/api/pets/all'
-  defaults:
-    _controller: '\Drupal\pet_management_api\Controller\PetManagementController::petsCollection'
-  requirements:
-    _access: 'TRUE'
-  methods: [GET]
 
 pet_management_api.schema:
   path: '/api/pets/schema'

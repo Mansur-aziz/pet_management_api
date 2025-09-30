@@ -1,0 +1,31 @@
+uuid: 90546fda-540e-4d57-ae53-af07cc54e457
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_vaccination_records
+    - node.type.pet
+    - paragraphs.paragraphs_type.vaccination_record
+  module:
+    - entity_reference_revisions
+id: node.pet.field_vaccination_records
+field_name: field_vaccination_records
+entity_type: node
+bundle: pet
+label: 'Vaccination Records'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      vaccination_record: vaccination_record
+    negate: 0
+    target_bundles_drag_drop:
+      vaccination_record:
+        weight: 2
+        enabled: true
+field_type: entity_reference_revisions

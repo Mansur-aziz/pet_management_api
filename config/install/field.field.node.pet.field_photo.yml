@@ -1,3 +1,4 @@
+uuid: 904dbe63-edcb-478f-8937-30ebc55621a1
 langcode: en
 status: true
 dependencies:
@@ -8,12 +9,11 @@ id: node.pet.field_photo
 field_name: field_photo
 entity_type: node
 bundle: pet
-label: 'Photo URL'
-description: 'URL or path to the pet photo.'
+label: "Photo URL\t"
+description: ''
 required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
-settings:
-  text_processing: false
+settings: {  }
 field_type: string

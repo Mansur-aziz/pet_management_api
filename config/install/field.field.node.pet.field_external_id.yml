@@ -1,3 +1,4 @@
+uuid: f4051182-02ed-41b8-81dc-db35e094bddd
 langcode: en
 status: true
 dependencies:
@@ -8,12 +9,11 @@ id: node.pet.field_external_id
 field_name: field_external_id
 entity_type: node
 bundle: pet
-label: 'External ID'
-description: 'Unique external identifier for API operations. This field is managed by the API and should not be edited manually.'
-required: true
+label: "External ID\t"
+description: ''
+required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
-settings:
-  text_processing: false
+settings: {  }
 field_type: string

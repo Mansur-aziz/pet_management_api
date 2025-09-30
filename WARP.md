@@ -11,7 +11,7 @@ This is a comprehensive Drupal 10+ custom module that provides a REST API for ma
 ### Module Management
 ```bash
 # Enable the module and dependencies
-drush en rest serialization basic_auth user node field text options datetime paragraphs
+drush en rest serialization basic_auth user node field text options
 drush en pet_management_api
 
 # Clear Drupal cache (required after most changes)
@@ -37,13 +37,10 @@ drush cr && drush updb
 ```
 
 ### Testing the API
-
-#### Using cURL
 ```bash
 # Test GET all pets
-curl -X GET "https://practicespace.ddev.site/api/pets" \
-  -H "Content-Type: application/json" \
-  -u admin:admin
+curl -X GET "https://practicespace.ddev.site/api/pets/all" \
+
 
 # Test GET specific pet
 curl -X GET "https://practicespace.ddev.site/api/pets/122" \
@@ -51,23 +48,23 @@ curl -X GET "https://practicespace.ddev.site/api/pets/122" \
   -u admin:admin
 
 # Test POST (create/update pets) - bulk operation
-curl -X POST "https://practicespace.ddev.site/api/pets" \
+ curl -X POST "https://practicespace.ddev.site/api/pets" \
   -H "Content-Type: application/json" \
   -u admin:admin \
   -d '[{
-    "id":"test-001",
-    "name":"Test Pet",
-    "type":"cat",
-    "age":2,
+    "id": "dummy-pet-003",
+    "name": "Fluffy new",
+    "type": "dog",
+    "age": 6,
     "shot_record": {
       "rabies": {
-        "date": "2024-03-15",
-        "next_due": "2025-03-15",
-        "veterinarian": "Dr. Smith"
+        "date": "2024-03-16",
+        "next_due": "2025-03-17",
+        "veterinarian": "Dr. Smith new"
       },
       "fvrcp": {
         "date": "2024-02-10",
-        "next_due": "2025-02-10",
+        "next_due": "2025-02-11",
         "veterinarian": "Dr. Smith"
       }
     },
@@ -75,10 +72,9 @@ curl -X POST "https://practicespace.ddev.site/api/pets" \
   }]'
 
 # Test DELETE pets
-curl -X DELETE "https://practicespace.ddev.site/api/pets" \
+ curl -X DELETE "https://practicespace.ddev.site/api/pets/dummy-pet-001" \
   -H "Content-Type: application/json" \
-  -u admin:admin \
-  -d '{"pets":["test-001"]}'
+  -u admin:admin
 
 # Get API schema
 curl -X GET "https://practicespace.ddev.site/api/pets/schema"
@@ -149,15 +145,8 @@ cd /path/to/drupal
 
 **Content Type Configuration** (`config/install/`)
 - Defines the "Pet" content type with required fields
-- Field configurations include: external_id (required), pet_name, pet_type, pet_age, vaccination_records, photo
+- Field configurations include: external_id (required), pet_name, pet_type, pet_age, shot_record, photo
 - External ID field serves as the API identifier, separate from Drupal's internal node ID
-- Vaccination records use Drupal's Paragraph module for structured data storage
-
-**Vaccination Records Paragraph Type** (`paragraphs.paragraphs_type.vaccination_record`)
-- Structured paragraph entity for storing vaccination information
-- Fields include: vaccine_type (select list), vaccination_date (date), next_due_date (date), veterinarian (text)
-- Supports multiple vaccination records per pet
-- Provides proper data validation and querying capabilities
 
 ### Data Flow
 

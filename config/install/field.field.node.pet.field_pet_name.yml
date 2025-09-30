@@ -1,3 +1,4 @@
+uuid: c65cd2ad-df87-4ad8-bf8e-55bd1bcb98cc
 langcode: en
 status: true
 dependencies:
@@ -9,11 +10,10 @@ field_name: field_pet_name
 entity_type: node
 bundle: pet
 label: 'Pet Name'
-description: 'The name of the pet.'
-required: true
+description: ''
+required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
-settings:
-  text_processing: false
+settings: {  }
 field_type: string

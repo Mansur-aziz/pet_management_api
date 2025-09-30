@@ -5,7 +5,7 @@ A comprehensive Drupal 10+ module that provides a REST API endpoint for managing
 ## Features
 
 ### Core Functionality
-- **REST API endpoints** at `/api/pets` for CRUD operations
+- **REST API endpoints** at `/api/pets/all` for CRUD operations
 - **Bulk operations** supporting 1-1,000 pet records per request
 - **Upsert logic** - creates new pets if ID doesn't exist, updates existing ones
 - **JSON schema validation** with detailed error messages
@@ -15,7 +15,7 @@ A comprehensive Drupal 10+ module that provides a REST API endpoint for managing
 
 ### API Endpoints
 
-#### GET /api/pets
+#### GET /api/pets/all
 Get all pet records.
 
 **Response:**
@@ -37,6 +37,9 @@ Get all pet records.
 
 #### GET /api/pets/{id}
 Get a specific pet by external ID.
+ curl -X GET "https://practicespace.ddev.site/api/pets/dummy-pet-002" \   
+  -H "Content-Type: application/json" \
+  -u admin:admin
 
 #### POST /api/pets
 Create or update pet records (bulk operation, 1-1,000 records).
@@ -71,10 +74,12 @@ Create or update pet records (bulk operation, 1-1,000 records).
 Delete pet records by IDs.
 
 **Request:**
-```json
-{
-  "ids": ["pet-001", "pet-002"]
-}
+```
+curl -X DELETE "https://practicespace.ddev.site/api/pets/dummy-pet-001" \
+  -H "Content-Type: application/json" \
+  -u admin:admin
+
+
 ```
 
 #### GET /api/pets/schema
@@ -162,17 +167,24 @@ curl -X POST "https://practicespace.ddev.site/api/pets" \
 
 #### Get All Pets
 ```bash
-curl -X GET "https://practicespace.ddev.site/api/pets" \
+curl -X GET "https://practicespace.ddev.site/api/pets/all" \
   -H "Content-Type: application/json" \
   -u admin:admin
 ```
 
+#### Get single Pet
+```bash
+curl -X GET "https://practicespace.ddev.site/api/pets/dummy-pet-002" \   
+  -H "Content-Type: application/json" \
+  -u admin:admin
+```
+
+
 #### Delete Pets
 ```bash
-curl -X DELETE "https://practicespace.ddev.site/api/pets" \
+ curl -X DELETE "https://practicespace.ddev.site/api/pets/dummy-pet-001" \
   -H "Content-Type: application/json" \
-  -u admin:admin \
-  -d '{"ids": ["pet-001", "pet-002"]}'
+  -u admin:admin
 ```
 
 ## Administrative Interface

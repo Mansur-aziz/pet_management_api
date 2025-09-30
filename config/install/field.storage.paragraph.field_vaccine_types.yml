@@ -1,0 +1,20 @@
+uuid: b5932e0f-4ead-4a9c-b116-16bff53177c1
+langcode: en
+status: true
+dependencies:
+  module:
+    - paragraphs
+    - taxonomy
+id: paragraph.field_vaccine_types
+field_name: field_vaccine_types
+entity_type: paragraph
+type: entity_reference
+settings:
+  target_type: taxonomy_term
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

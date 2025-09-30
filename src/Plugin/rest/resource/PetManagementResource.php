@@ -134,7 +134,7 @@ class PetManagementResource extends ResourceBase {
    * @throws \Symfony\Component\HttpKernel\Exception\HttpException
    *   Throws exception expected.
    */
-  public function get($id = NULL) {
+  public function get($id = 'all') {
     // Check permissions.
     $this->checkPermissions();
     
@@ -144,7 +144,7 @@ class PetManagementResource extends ResourceBase {
     $node_storage = $this->entityTypeManager->getStorage('node');
 
     try {
-      if ($id) {
+      if ($id && $id !== 'all') {
         // Get specific pet by external ID.
         $pet = $this->findPetByExternalId($id);
         if (!$pet) {
@@ -157,12 +157,12 @@ class PetManagementResource extends ResourceBase {
           '@user' => $this->currentUser->id(),
         ]);
       }
-      else {
+      elseif ($id == 'all') {
         // Get all pets.
         $query = $node_storage->getQuery()
-          ->condition('type', 'pet')
-          ->accessCheck(FALSE)
-          ->sort('created', 'DESC');
+        ->condition('type', 'pet')
+        ->accessCheck(FALSE)
+        ->sort('created', 'DESC');
         $nids = $query->execute();
 
         $pets = $node_storage->loadMultiple($nids);
@@ -173,19 +173,37 @@ class PetManagementResource extends ResourceBase {
         
         // Wrap in pets array as per requirement
         $data = ['pets' => $pets_array];
+
         
         $this->logger->info('Retrieved @count pets by user @user', [
           '@count' => count($pets_array),
           '@user' => $this->currentUser->id(),
         ]);
       }
+      else {
+        $this->logger->error('Error retrieving pets: @message', [
+          '@message' => $e->getMessage(),
+          'trace' => $e->getTraceAsString(),
+        ]);
+      
+        return new ResourceResponse([
+          'error' => 'There is no pet with this ID. Please try another one.',
+        ], 500);
+      }
 
       return new ResourceResponse($data, 200);
     }
     catch (\Exception $e) {
-      $this->logger->error('Error retrieving pets: @message', ['@message' => $e->getMessage()]);
-      throw new HttpException(500, 'Internal server error occurred while retrieving pets.');
+      $this->logger->error('Error retrieving pets: @message', [
+        '@message' => $e->getMessage(),
+        'trace' => $e->getTraceAsString(),
+      ]);
+    
+      return new ResourceResponse([
+        'error' => 'There is no pet with this ID. Please try another one.',
+      ], 500);
     }
+    
   }
 
   /**
@@ -318,73 +336,28 @@ class PetManagementResource extends ResourceBase {
    * @throws \Symfony\Component\HttpKernel\Exception\HttpException
    *   Throws exception expected.
    */
-  public function delete($data) {
-    // Check permissions.
-    // $this->checkPermissions();
-    
-    // Apply rate limiting.
+  public function delete($id = NULL) {
+    $this->checkPermissions();
     $this->rateLimiter->checkLimit();
-
-    if (!is_array($data) || !isset($data['pets'])) {
-      throw new BadRequestHttpException('Request must contain a "pets" array.');
+  
+    if (!$id) {
+      throw new BadRequestHttpException('Pet ID is required for DELETE.');
     }
-
-    if (!is_array($data['pets'])) {
-      throw new BadRequestHttpException('The "pets" field must be an array.');
+  
+    $pet = $this->findPetByExternalId($id);
+    if (!$pet) {
+      throw new HttpException(404, "Pet with ID '$id' not found.");
     }
-
-    if (count($data['pets']) > 1000) {
-      throw new BadRequestHttpException('Maximum 1000 pet IDs allowed per delete request.');
+  
+    try {
+      $pet->delete();
+      return new ModifiedResourceResponse(['id' => $id, 'status' => 'deleted'], 200);
     }
-
-    $results = [];
-
-    foreach ($data['pets'] as $external_id) {
-      try {
-        $pet = $this->findPetByExternalId($external_id);
-        
-        if ($pet) {
-          $pet->delete();
-          $results[] = [
-            'id' => $external_id,
-            'status' => 'deleted',
-          ];
-          $this->logger->info('Deleted pet with external ID: @id', ['@id' => $external_id]);
-        }
-        else {
-          $results[] = [
-            'id' => $external_id,
-            'status' => 'not_found',
-            'message' => 'Pet not found',
-          ];
-        }
-      }
-      catch (EntityStorageException $e) {
-        $results[] = [
-          'id' => $external_id,
-          'status' => 'error',
-          'message' => 'Failed to delete pet: ' . $e->getMessage(),
-        ];
-        $this->logger->error('Error deleting pet @id: @message', [
-          '@id' => $external_id,
-          '@message' => $e->getMessage(),
-        ]);
-      }
+    catch (EntityStorageException $e) {
+      throw new HttpException(500, 'Failed to delete pet: ' . $e->getMessage());
     }
-
-    // Count successful deletions.
-    $deleted = count(array_filter($results, function($result) {
-      return $result['status'] === 'deleted';
-    }));
-
-    $this->logger->info('Processed @total deletion requests, @deleted successful by user @user', [
-      '@total' => count($results),
-      '@deleted' => $deleted,
-      '@user' => $this->currentUser->id(),
-    ]);
-
-    return new ModifiedResourceResponse($results, 200);
   }
+  
 
   /**
    * Checks user permissions.
@@ -581,34 +554,51 @@ protected function updatePetFields(Node $pet, array $data) {
    *   Formatted pet data.
    */
   protected function formatPetData(Node $pet) {
-      // Fetch vaccination paragraphs
-      $shot_record = [];
-      if ($pet->hasField('field_vaccination_records') && !$pet->get('field_vaccination_records')->isEmpty()) {
-          foreach ($pet->get('field_vaccination_records')->referencedEntities() as $paragraph) {
-              $vaccine_type = $paragraph->get('field_vaccine_type')->value;
-              $shot_record[$vaccine_type] = [
-                  'date' => $paragraph->get('field_vaccination_date')->value,
-                  'next_due' => $paragraph->get('field_next_due_date')->value,
-                  'veterinarian' => $paragraph->get('field_veterinarian')->value,
-              ];
+    $shot_record = [];
+  
+    // Handle vaccination paragraphs
+    if (!$pet->get('field_vaccination_records')->isEmpty()) {
+      foreach ($pet->get('field_vaccination_records')->referencedEntities() as $paragraph) {
+        if ($paragraph instanceof Paragraph && $paragraph->bundle() === 'vaccination_record') {
+
+          $vaccine_term_reference_field = $paragraph->get('field_vaccine_types');
+          $vaccine_term_id = $vaccine_term_reference_field->target_id;
+          $vaccine_term = Term::load($vaccine_term_id);
+          if ($vaccine_term) {
+            $vaccine_term_name = $vaccine_term->getName(); // Or $vaccine_term->label() for a more generic approach.
           }
-      }
+          $vaccine_type = $vaccine_term_name ?? 'unknown';
+
+
   
-      // Get taxonomy term name
-      $type_name = null;
-      if ($pet->hasField('field_pet_type') && !$pet->get('field_pet_type')->isEmpty()) {
-          $term = $pet->get('field_pet_type')->entity;
-          $type_name = $term ? $term->getName() : null;
+          // If there are multiple records for the same vaccine type, keep them all.
+          $shot_record[$vaccine_type][] = [
+            'date' => $paragraph->get('field_vaccination_date')->value ?? null,
+            'next_due' => $paragraph->get('field_next_due_date')->value ?? null,
+            'veterinarian' => $paragraph->get('field_veterinarian')->value ?? null,
+          ];
+        }
       }
+    }
   
-      return [
-          'id' => $pet->get('field_external_id')->value,
-          'name' => $pet->get('field_pet_name')->value,
-          'type' => $type_name,
-          'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
-          'shot_record' => $shot_record,
-          'photo' => $pet->get('field_photo')->value,
-      ];
+    // Handle taxonomy for pet type
+    $pet_type = null;
+    if (!$pet->get('field_pet_type')->isEmpty()) {
+      $terms = $pet->get('field_pet_type')->referencedEntities();
+      $pet_type = array_map(fn($term) => $term->label(), $terms);
+      // If only one type, return string instead of array
+      $pet_type = count($pet_type) === 1 ? reset($pet_type) : $pet_type;
+    }
+  
+    // Return formatted data
+    return [
+      'id' => $pet->get('field_external_id')->value,
+      'name' => $pet->get('field_pet_name')->value,
+      'type' => $pet_type,
+      'age' => $pet->get('field_pet_age')->value ? (int) $pet->get('field_pet_age')->value : null,
+      'shot_record' => $shot_record,
+      'photo' => $pet->get('field_photo')->value,
+    ];
   }
 
 }

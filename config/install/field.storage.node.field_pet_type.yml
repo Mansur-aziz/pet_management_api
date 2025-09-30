@@ -1,25 +1,17 @@
+uuid: f95751d5-6ee1-41a5-93ec-34a1feab5074
 langcode: en
 status: true
 dependencies:
   module:
-    - options
     - node
+    - taxonomy
 id: node.field_pet_type
 field_name: field_pet_type
 entity_type: node
-type: list_string
+type: entity_reference
 settings:
-  allowed_values:
-    dog: Dog
-    cat: Cat
-    bird: Bird
-    fish: Fish
-    rabbit: Rabbit
-    hamster: Hamster
-    reptile: Reptile
-    other: Other
-  allowed_values_function: ''
-module: options
+  target_type: taxonomy_term
+module: core
 locked: false
 cardinality: 1
 translatable: true

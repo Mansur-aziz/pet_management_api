@@ -1,0 +1,21 @@
+uuid: fb4044ef-651b-4815-9209-6ffad0f812de
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_next_due_date
+    - paragraphs.paragraphs_type.vaccination_record
+  module:
+    - datetime
+id: paragraph.vaccination_record.field_next_due_date
+field_name: field_next_due_date
+entity_type: paragraph
+bundle: vaccination_record
+label: "Next Due Date\t"
+description: 'The date when the next vaccination is due'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

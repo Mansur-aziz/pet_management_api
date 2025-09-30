@@ -1,0 +1,10 @@
+uuid: 7c8ce342-793f-4552-aa9c-f612a140420c
+langcode: en
+status: true
+dependencies: {  }
+id: vaccination_record
+label: 'Vaccination Record'
+icon_uuid: null
+icon_default: null
+description: 'A vaccination record containing vaccine type, dates, and veterinarian information'
+behavior_plugins: {  }

@@ -1,0 +1,9 @@
+uuid: 010d18ee-70a1-41be-9b59-51d28468629c
+langcode: en
+status: true
+dependencies: {  }
+name: 'Vaccine Type'
+vid: vaccine_type
+description: null
+weight: 0
+new_revision: false
