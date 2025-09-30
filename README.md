@@ -179,7 +179,6 @@ curl -X GET "https://practicespace.ddev.site/api/pets/dummy-pet-002" \
   -u admin:admin
 ```
 
-
 #### Delete Pets
 ```bash
  curl -X DELETE "https://practicespace.ddev.site/api/pets/dummy-pet-001" \

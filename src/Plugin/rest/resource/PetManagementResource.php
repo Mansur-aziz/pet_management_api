@@ -173,7 +173,6 @@ class PetManagementResource extends ResourceBase {
         
         // Wrap in pets array as per requirement
         $data = ['pets' => $pets_array];
-
         
         $this->logger->info('Retrieved @count pets by user @user', [
           '@count' => count($pets_array),
